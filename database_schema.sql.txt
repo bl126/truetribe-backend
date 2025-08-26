@@ -1,0 +1,71 @@
+-- TrueTribe Database Schema
+-- Core Tables for MVP
+
+-- Users Table: Stores all user information
+CREATE TABLE users (
+    id SERIAL PRIMARY KEY,
+    telegram_id BIGINT UNIQUE NOT NULL,
+    telegram_username VARCHAR(255),
+    total_balance NUMERIC(18, 9) DEFAULT 0,
+    available_balance NUMERIC(18, 9) DEFAULT 0,
+    withdrawal_threshold NUMERIC(18, 9) DEFAULT 5,
+    referred_by INTEGER REFERENCES users(id),
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Creators Table: Stores channel owners
+CREATE TABLE creators (
+    id SERIAL PRIMARY KEY,
+    telegram_id BIGINT UNIQUE NOT NULL,
+    telegram_username VARCHAR(255),
+    channel_name VARCHAR(255),
+    channel_id BIGINT NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Campaigns Table: Stores packages creators buy
+CREATE TABLE campaigns (
+    id SERIAL PRIMARY KEY,
+    creator_id INTEGER NOT NULL REFERENCES creators(id),
+    package_name VARCHAR(50),
+    package_size INTEGER NOT NULL,
+    status VARCHAR(20) DEFAULT 'active',
+    total_budget NUMERIC(18, 9) NOT NULL,
+    reward_per_user NUMERIC(18, 9) NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+-- User_Tasks Table: Heart of the Loyalty Audit system
+CREATE TABLE user_tasks (
+    id SERIAL PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id),
+    campaign_id INTEGER NOT NULL REFERENCES campaigns(id),
+    status VARCHAR(20) DEFAULT 'completed',
+    completed_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    verified_at TIMESTAMP WITH TIME ZONE,
+    paid_out_at TIMESTAMP WITH TIME ZONE
+);
+
+-- Referrals Table: Tracks successful referrals
+CREATE TABLE referrals (
+    id SERIAL PRIMARY KEY,
+    referrer_id INTEGER NOT NULL REFERENCES users(id),
+    referee_id INTEGER NOT NULL REFERENCES users(id),
+    reward_amount NUMERIC(18, 9) DEFAULT 0,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Daily_Login Table: Tracks consecutive logins for streaks
+CREATE TABLE daily_logins (
+    id SERIAL PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id),
+    login_date DATE NOT NULL,
+    streak_count INTEGER DEFAULT 1,
+    UNIQUE(user_id, login_date)
+);
+
+-- Indexes for better performance
+CREATE INDEX idx_user_tasks_user_id ON user_tasks(user_id);
+CREATE INDEX idx_user_tasks_campaign_id ON user_tasks(campaign_id);
+CREATE INDEX idx_user_tasks_verified ON user_tasks(verified_at);
+CREATE INDEX idx_daily_logins_user_date ON daily_logins(user_id, login_date);
